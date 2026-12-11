@@ -3,14 +3,38 @@ import unittest
 from pathlib import Path
 
 from docx import Document
-from openpyxl import Workbook
-from app import DEFAULT, table_sort_key
+from openpyxl import Workbook, load_workbook
+from app import DEFAULT, export_registry, table_sort_key
 from certs import load_registry, make_entry, merge_certificates, scan_folder
 from generator import generate
 from learn import Knowledge, parse_act
 
 
 class Regressions(unittest.TestCase):
+    def test_export_registry_aligns_columns_for_both_act_types(self):
+        record = {'act_no': '377', 'works': 'Установка печи. Помещение № 16.',
+                  'start': '01.11.2026', 'end': '02.11.2026', 'signers': ['Иванов И.И.']}
+        records = [{**record, 'file': 'АСР №377.docx'}, {**record, 'file': 'АППР №377.docx'}]
+        knowledge = Knowledge(records)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'Реестр актов.xlsx'
+            export_registry(knowledge.recs, path, knowledge)
+            wb = load_workbook(path)
+            try:
+                sheet = wb['Реестр актов']
+                headers, *rows = sheet.values
+                self.assertEqual(len(rows), 2)
+                for row, act_type in zip(rows, ('АОСР', 'АППР')):
+                    self.assertEqual(len(headers), len(row))
+                    contents = dict(zip(headers, row))
+                    self.assertEqual(contents['Вид акта'], act_type)
+                    self.assertEqual(contents['Начало работ'], record['start'])
+                    self.assertEqual(contents['Помещение'], '16')
+                    self.assertEqual(contents['Подписанты'], 'Иванов И.И.')
+                self.assertEqual(sheet.auto_filter.ref, 'A1:K3')
+            finally:
+                wb.close()
+
     def test_numeric_and_date_sort(self):
         self.assertEqual(sorted(['Акт 10', 'Акт 2', 'Акт 1'], key=table_sort_key),
                          ['Акт 1', 'Акт 2', 'Акт 10'])

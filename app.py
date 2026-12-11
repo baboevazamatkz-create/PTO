@@ -966,7 +966,7 @@ def export_registry(recs, path, know):
     wb = Workbook()
     ws = wb.active
     ws.title = "Реестр актов"
-    cols = (("№ акта", 9), ("Начало работ", 13), ("Окончание работ", 13), ("Помещение", 11),
+    cols = (("№ акта", 9), ("Вид акта", 12), ("Начало работ", 13), ("Окончание работ", 13), ("Помещение", 11),
             ("Предъявленные работы", 60), ("Проектная документация", 45), ("Применённые материалы", 55),
             ("Последующие работы", 35), ("Подписанты", 35), ("Файл", 40))
     ws.append([c for c, _ in cols])
@@ -978,7 +978,7 @@ def export_registry(recs, path, know):
         cell.alignment = Alignment(vertical="center", wrap_text=True)
         ws.column_dimensions[cell.column_letter].width = w
     for r in recs:
-        ws.append([r.get("act_no", ""), self.app.know.act_type(r), r.get("start", ""), r.get("end", ""), ", ".join(know.keys(r)),
+        ws.append([r.get("act_no", ""), know.act_type(r), r.get("start", ""), r.get("end", ""), ", ".join(know.keys(r)),
                    r.get("works", ""), r.get("docs", ""), r.get("materials", ""), r.get("next_works", ""),
                    ", ".join(r.get("signers", [])), r.get("file", "")])
     for row in ws.iter_rows(min_row=2):
